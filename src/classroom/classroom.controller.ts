@@ -8,7 +8,7 @@ import { ClassRoomStudentDto } from './dto/classroom-student.dto';
 
 
 
-@Controller('classroom')
+@Controller({ path: 'classroom', version: '1' })
 export class ClassroomController {
   constructor(private readonly classroomService: ClassroomService) {}
 

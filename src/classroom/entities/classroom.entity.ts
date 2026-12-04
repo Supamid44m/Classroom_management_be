@@ -10,6 +10,7 @@ import {
 } from 'typeorm';
 import { AutoMap } from '@automapper/classes';
 import { Teacher } from './teacher.entity';
+import { GradeLevel } from '../../entity/grade-level.entity';
 
 @Entity('classrooms')
 export class Classroom {
@@ -41,6 +42,11 @@ export class Classroom {
   @ManyToOne(() => Teacher)
   @JoinColumn({ name: 'homeroom_teacher_id' })
   teacher: Teacher;
+
+  @AutoMap(() => GradeLevel)
+  @ManyToOne(() => GradeLevel, { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'grade_level_id' })
+  gradeLevel: GradeLevel;
 
   @CreateDateColumn({
     name: 'created_at',

@@ -5,7 +5,12 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   DeleteDateColumn,
+  ManyToOne,
+  JoinColumn,
 } from 'typeorm';
+import { MasterPrefix } from '../../entity/master-prefix.entity';
+import { MasterGender } from '../../entity/master-gender.entity';
+import { GradeLevel } from '../../entity/grade-level.entity';
 
 @Entity('students')
 export class Student {
@@ -32,6 +37,18 @@ export class Student {
 
   @Column({ name: 'grade_level_id' })
   gradeLevelId: number;
+
+  @ManyToOne(() => MasterPrefix, { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'prefix_id' })
+  prefix: MasterPrefix;
+
+  @ManyToOne(() => MasterGender, { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'gender_id' })
+  gender: MasterGender;
+
+  @ManyToOne(() => GradeLevel, { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'grade_level_id' })
+  gradeLevel: GradeLevel;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;

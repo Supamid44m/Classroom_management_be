@@ -5,8 +5,11 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   DeleteDateColumn,
+  ManyToOne,
+  JoinColumn,
 } from 'typeorm';
 import { AutoMap } from '@automapper/classes';
+import { MasterPrefix } from '../../entity/master-prefix.entity';
 
 @Entity('teachers')
 export class Teacher {
@@ -29,6 +32,11 @@ export class Teacher {
   @AutoMap()
   @Column({ name: 'last_name' })
   lastName: string;
+
+  @AutoMap(() => MasterPrefix)
+  @ManyToOne(() => MasterPrefix, { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'prefix_id' })
+  prefix: MasterPrefix;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;

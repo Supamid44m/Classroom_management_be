@@ -76,8 +76,17 @@ export class ClassroomService {
     };
   }
 
-  findOne(id: number): Promise<Classroom | null> {
-    return this.classroomRepository.findOneBy({ id });
+  async findOne(id: number): Promise<ResponseClassroomDto> {
+    const respone = await this.classroomRepository.findOne({
+      where: { id },
+      relations: { teacher: true },
+    });
+
+    if (!respone) {
+      throw new NotFoundException(`Classroom with id ${id} not found`);
+    }
+
+    return this.mapper.map(respone, Classroom, ResponseClassroomDto);
   }
 
   async update(

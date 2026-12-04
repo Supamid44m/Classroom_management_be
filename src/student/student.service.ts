@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { UpdateStudentDto } from './dto/update-student.dto';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -13,19 +17,29 @@ import type { Mapper } from '@automapper/core';
 
 @Injectable()
 export class StudentService {
-
-
-
   constructor(
     @InjectRepository(Student) private studentRepository: Repository<Student>,
-    @InjectMapper() private readonly mapper: Mapper
+    @InjectMapper() private readonly mapper: Mapper,
   ) {}
 
-
-  async create(createStudentDto: CreateStudentDto): Promise<ResponseStudentDto> {
-    const student = this.studentRepository.create(createStudentDto);
-    const saved = await this.studentRepository.save(student);
-    return this.findOne(saved.id);
+  async create(
+    createStudentDto: CreateStudentDto,
+  ): Promise<ResponseStudentDto> {
+    const exists = await this.studentRepository.existsBy({
+      studentCode: createStudentDto.studentCode,
+    });
+    if (exists) {
+      throw new ConflictException(
+        `Student code ${createStudentDto.studentCode} already exists`,
+      );
+    }
+    try {
+      const student = this.studentRepository.create(createStudentDto);
+      const saved = await this.studentRepository.save(student);
+      return this.findOne(saved.id);
+    } catch (error) {
+      throw error;
+    }
   }
 
   async findAll({

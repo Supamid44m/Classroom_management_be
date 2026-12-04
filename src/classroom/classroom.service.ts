@@ -33,10 +33,20 @@ export class ClassroomService {
     createClassroomDto: CreateClassroomDto,
   ): Promise<ResponseClassroomDto> {
     try {
+      if (
+        await this.classroomRepository.existsBy({
+          roomNo: createClassroomDto.roomNo,
+          academicYear: createClassroomDto.academicYear,
+        })
+      ) {
+        throw new ConflictException(
+          `Room ${createClassroomDto.roomNo} in academic year ${createClassroomDto.academicYear} already exists`,
+        );
+      }
       const classroom =
         await this.classroomRepository.create(createClassroomDto);
-      await this.classroomRepository.save(classroom);
-      return this.mapper.map(classroom, Classroom, ResponseClassroomDto);
+      const saved = await this.classroomRepository.save(classroom);
+      return this.findOne(saved.id);
     } catch (error) {
       throw error;
     }

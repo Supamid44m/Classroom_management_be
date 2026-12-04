@@ -1,0 +1,53 @@
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+  UpdateDateColumn,
+  DeleteDateColumn,
+  ManyToOne,
+  JoinColumn,
+} from 'typeorm';
+import { AutoMap } from '@automapper/classes';
+import { Teacher } from './teacher.entity';
+
+@Entity('classrooms')
+export class Classroom {
+  @AutoMap()
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @AutoMap()
+  @Column()
+  roomNo: number;
+
+  @AutoMap()
+  @Column()
+  roomName: string;
+
+  @AutoMap()
+  @Column()
+  academicYear: string;
+
+  @AutoMap()
+  @Column({ name: 'grade_level_id' })
+  gradeLevelId: number;
+
+  @AutoMap()
+  @Column({ name: 'homeroom_teacher_id' })
+  homeroomTeacherId: number;
+
+  @AutoMap(() => Teacher)
+  @ManyToOne(() => Teacher)
+  @JoinColumn({ name: 'homeroom_teacher_id' })
+  teacher: Teacher;
+
+  @CreateDateColumn({ name: 'created_at' })
+  createdAt: Date;
+
+  @UpdateDateColumn({ name: 'updated_at' })
+  updatedAt: Date;
+
+  @DeleteDateColumn({ name: 'deleted_at' })
+  deletedAt: Date | null;
+}

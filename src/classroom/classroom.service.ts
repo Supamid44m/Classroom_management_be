@@ -1,33 +1,63 @@
-import { Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateClassroomDto } from './dto/create-classroom.dto';
 import { UpdateClassroomDto } from './dto/update-classroom.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Classroom } from './entities/classroom.entity';
-import { Repository } from 'typeorm';
+import { FindOptionsWhere, Like, Repository } from 'typeorm';
 import { InjectMapper } from '@automapper/nestjs';
 import type { Mapper } from '@automapper/core';
 import { ResponseClassroomDto } from './dto/response-classroom.dto';
-import { PaginatedResponseDto, PaginationDto } from '../common/dto/pagination.dto';
+import { PaginatedResponseDto } from '../common/dto/pagination.dto';
+import { QueryClassroomDto } from './dto/query-classroom.dto';
+import checkExists from 'src/utils/sqlUtils';
+import { Student } from 'src/student/entities/student.entity';
+import { ClassroomStudent } from './entities/classroom-students.entity';
 
 @Injectable()
 export class ClassroomService {
-
   constructor(
-    @InjectRepository(Classroom) private classroomRepository: Repository<Classroom>,
+    @InjectRepository(Classroom)
+    private classroomRepository: Repository<Classroom>,
+
+    @InjectRepository(Student)
+    private studentRepository: Repository<Student>,
+    @InjectRepository(ClassroomStudent)
+    private classroomStudentRepository: Repository<ClassroomStudent>,
     @InjectMapper() private readonly mapper: Mapper,
   ) {}
 
-
-  create(createClassroomDto: CreateClassroomDto) {
-    return 'This action adds a new classroom';
+  async create(
+    createClassroomDto: CreateClassroomDto,
+  ): Promise<ResponseClassroomDto> {
+    try {
+      const classroom =
+        await this.classroomRepository.create(createClassroomDto);
+      await this.classroomRepository.save(classroom);
+      return this.mapper.map(classroom, Classroom, ResponseClassroomDto);
+    } catch (error) {
+      throw error;
+    }
   }
 
   async findAll({
     page,
     limit,
-  }: PaginationDto): Promise<PaginatedResponseDto<ResponseClassroomDto>> {
+    roomNumber,
+    roomName,
+    homeroomTeacher,
+  }: QueryClassroomDto): Promise<PaginatedResponseDto<ResponseClassroomDto>> {
+    const where: FindOptionsWhere<Classroom> = {};
+    if (roomNumber !== undefined) where.roomNo = roomNumber;
+    if (roomName) where.roomName = Like(`%${roomName}%`);
+    if (homeroomTeacher !== undefined)
+      where.homeroomTeacherId = homeroomTeacher;
+
     const [rows, total] = await this.classroomRepository.findAndCount({
-      // where:{},
+      where,
       relations: { teacher: true },
       skip: (page - 1) * limit,
       take: limit,
@@ -36,19 +66,93 @@ export class ClassroomService {
 
     return {
       data: this.mapper.mapArray(rows, Classroom, ResponseClassroomDto),
-      meta: { total, page, limit, totalPages: Math.ceil(total / limit) , count: rows.length },
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+        count: rows.length,
+      },
     };
   }
 
-   findOne(id: number): Promise<Classroom | null> {
+  findOne(id: number): Promise<Classroom | null> {
     return this.classroomRepository.findOneBy({ id });
   }
 
-  update(id: number, updateClassroomDto: UpdateClassroomDto) {
-    return `This action updates a #${id} classroom`;
+  async update(
+    id: number,
+    updateClassroomDto: UpdateClassroomDto,
+  ): Promise<ResponseClassroomDto> {
+    if (!checkExists(this.classroomRepository, id)) {
+      throw new NotFoundException(`Classroom with id ${id} not found`);
+    }
+
+    try {
+      await this.classroomRepository.update(id, updateClassroomDto);
+    } catch (error) {
+      throw error;
+    }
+
+    const updated = await this.classroomRepository.findOne({
+      where: { id },
+      relations: { teacher: true },
+    });
+
+    return this.mapper.map(updated!, Classroom, ResponseClassroomDto);
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} classroom`;
+  async remove(id: number) {
+    if (!checkExists(this.classroomRepository, id)) {
+      throw new NotFoundException(`Classroom with id ${id} not found`);
+    }
+
+    // return this.classroomRepository.delete(id);
+    return this.classroomRepository.softDelete(id);
+  }
+
+  async addStudentToClassroom(classroomId: number, studentId: number) {
+    const classroom = await this.classroomRepository.findOneBy({
+      id: classroomId,
+    });
+    if (!classroom) {
+      throw new NotFoundException(`Classroom with id ${classroomId} not found`);
+    }
+    if (!(await checkExists(this.studentRepository, studentId))) {
+      throw new NotFoundException(`Student with id ${studentId} not found`);
+    }
+
+    const academicYear = classroom.academicYear;
+    const duplicated = await this.classroomStudentRepository.existsBy({
+      classroomId,
+      studentId,
+      academicYear,
+    });
+    if (duplicated) {
+      throw new ConflictException(
+        `Student ${studentId} is already in classroom ${classroomId}`,
+      );
+    }
+
+    return this.classroomStudentRepository.save(
+      this.classroomStudentRepository.create({
+        classroomId,
+        studentId,
+        academicYear,
+      }),
+    );
+  }
+
+  async removeStudentFromClassroom(classroomId: number, studentId: number) {
+    const record = await this.classroomStudentRepository.findOneBy({
+      classroomId,
+      studentId,
+    });
+    if (!record) {
+      throw new NotFoundException(
+        `Student ${studentId} is not in classroom ${classroomId}`,
+      );
+    }
+    return this.classroomStudentRepository.softDelete(record.id);
   }
 }

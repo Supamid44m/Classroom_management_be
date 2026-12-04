@@ -8,6 +8,7 @@ import { ClassroomModule } from './classroom/classroom.module';
 import { DataSource } from 'typeorm';
 import { Classroom } from './classroom/entities/classroom.entity';
 import { Student } from './student/entities/student.entity';
+import { ClassroomStudent } from './classroom/entities/classroom-students.entity';
 import { Teacher } from './classroom/entities/teacher.entity';
 import { StudentModule } from './student/student.module';
 import { classes } from '@automapper/classes';
@@ -26,7 +27,7 @@ import { AutomapperModule } from '@automapper/nestjs';
       username: env.DB_USERNAME,
       password: env.DB_PASSWORD,
       database: env.DB_NAME,
-      entities: [Classroom, Student, Teacher],
+      entities: [Classroom, Student, Teacher, ClassroomStudent],
       synchronize: true,
     }),
     ClassroomModule,

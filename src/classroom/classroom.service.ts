@@ -22,7 +22,6 @@ export class ClassroomService {
   constructor(
     @InjectRepository(Classroom)
     private classroomRepository: Repository<Classroom>,
-
     @InjectRepository(Student)
     private studentRepository: Repository<Student>,
     @InjectRepository(ClassroomStudent)
@@ -93,7 +92,7 @@ export class ClassroomService {
     id: number,
     updateClassroomDto: UpdateClassroomDto,
   ): Promise<ResponseClassroomDto> {
-    if (!checkExists(this.classroomRepository, id)) {
+    if (!(await checkExists(this.classroomRepository, id))) {
       throw new NotFoundException(`Classroom with id ${id} not found`);
     }
 
@@ -112,7 +111,7 @@ export class ClassroomService {
   }
 
   async remove(id: number) {
-    if (!checkExists(this.classroomRepository, id)) {
+    if (!(await checkExists(this.classroomRepository, id))) {
       throw new NotFoundException(`Classroom with id ${id} not found`);
     }
 

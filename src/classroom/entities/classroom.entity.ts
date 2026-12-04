@@ -19,15 +19,15 @@ export class Classroom {
   id: number;
 
   @AutoMap()
-  @Column()
+  @Column({ name: 'room_no' })
   roomNo: number;
 
   @AutoMap()
-  @Column()
+  @Column({ name: 'room_name' })
   roomName: string;
 
   @AutoMap()
-  @Column()
+  @Column({name: 'academic_year'})
   academicYear: string;
 
   @AutoMap()

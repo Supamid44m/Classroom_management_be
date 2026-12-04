@@ -34,7 +34,7 @@ import { dbConfig } from './config/db';
         MasterGender,
         MasterPrefix,
       ],
-      synchronize: true,
+      synchronize: false,      
     }),
     ClassroomModule,
     StudentModule,

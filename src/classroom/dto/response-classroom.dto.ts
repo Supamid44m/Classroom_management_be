@@ -1,6 +1,10 @@
 import { AutoMap } from '@automapper/classes';
 
 export class ResponseClassroomDto {
+
+  @AutoMap()
+  id: number;
+
   @AutoMap()
   roomNumber: number;
 

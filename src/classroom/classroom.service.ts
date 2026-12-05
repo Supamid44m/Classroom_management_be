@@ -7,7 +7,7 @@ import { CreateClassroomDto } from './dto/create-classroom.dto';
 import { UpdateClassroomDto } from './dto/update-classroom.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Classroom } from './entities/classroom.entity';
-import { FindOptionsWhere, Like, Repository } from 'typeorm';
+import { FindOptionsOrder, FindOptionsWhere, Like, Repository } from 'typeorm';
 import { InjectMapper } from '@automapper/nestjs';
 import type { Mapper } from '@automapper/core';
 import { ResponseClassroomDto } from './dto/response-classroom.dto';
@@ -58,6 +58,8 @@ export class ClassroomService {
     roomNumber,
     roomName,
     homeroomTeacher,
+    sortBy,
+    order,
   }: QueryClassroomDto): Promise<PaginatedResponseDto<ResponseClassroomDto>> {
     const where: FindOptionsWhere<Classroom> = {};
     if (roomNumber !== undefined) where.roomNo = roomNumber;
@@ -65,12 +67,21 @@ export class ClassroomService {
     if (homeroomTeacher !== undefined)
       where.homeroomTeacherId = homeroomTeacher;
 
+    const direction = order === 'desc' ? 'DESC' : 'ASC';
+    const orderBy: FindOptionsOrder<Classroom> = !sortBy
+      ? { createdAt: 'DESC' }
+      : sortBy === 'roomNumber'
+        ? { roomNo: direction }
+        : sortBy === 'homeroomTeacher'
+          ? { teacher: { firstName: direction, lastName: direction } }
+          : { [sortBy]: direction };
+
     const [rows, total] = await this.classroomRepository.findAndCount({
       where,
       relations: { teacher: true },
       skip: (page - 1) * limit,
       take: limit,
-      order: { createdAt: 'DESC' },
+      order: orderBy,
     });
 
     return {

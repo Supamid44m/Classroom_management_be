@@ -10,6 +10,15 @@ export const dbConfig = {
   // MySQL 8.4 uses caching_sha2_password; allow fetching the RSA key over the
   // internal Docker network (no TLS). Set DB_ALLOW_PUBLIC_KEY_RETRIEVAL=false
   // when connecting to a remote DB, and use TLS instead.
+  // Set DB_SSL=true for cloud databases that require TLS.
+  // DB_SSL_REJECT_UNAUTHORIZED=false only if the provider uses a CA Node doesn't trust.
+  ssl:
+    process.env.DB_SSL === 'true'
+      ? {
+          rejectUnauthorized:
+            process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
+        }
+      : undefined,
   extra: {
     allowPublicKeyRetrieval:
       process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL !== 'false',

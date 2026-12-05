@@ -11,12 +11,16 @@ export const dbConfig = {
   // internal Docker network (no TLS). Set DB_ALLOW_PUBLIC_KEY_RETRIEVAL=false
   // when connecting to a remote DB, and use TLS instead.
   // Set DB_SSL=true for cloud databases that require TLS.
-  // DB_SSL_REJECT_UNAUTHORIZED=false only if the provider uses a CA Node doesn't trust.
+  // DB_SSL_CA: PEM text of the provider's CA cert (literal "\n" allowed), used to verify the server.
+  // DB_SSL_REJECT_UNAUTHORIZED=false skips verification (not recommended).
   ssl:
     process.env.DB_SSL === 'true'
       ? {
           rejectUnauthorized:
             process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
+          ca: process.env.DB_SSL_CA
+            ? process.env.DB_SSL_CA.replace(/\\n/g, '\n')
+            : undefined,
         }
       : undefined,
   extra: {

@@ -16,6 +16,7 @@ import { StudentModule } from './student/student.module';
 import { classes } from '@automapper/classes';
 import { AutomapperModule } from '@automapper/nestjs';
 import { dbConfig } from './config/db';
+import { MasterDataModule } from './master-data/master-data.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { dbConfig } from './config/db';
     }),
     ClassroomModule,
     StudentModule,
+    MasterDataModule,
   ],
   controllers: [AppController],
   providers: [AppService],

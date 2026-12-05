@@ -22,6 +22,16 @@ export class ClassroomController {
     return this.classroomService.findAll(query);
   }
 
+  @Get(':classroomId/student')
+  findStudents(@Param('classroomId', ParseIntPipe) classroomId: number) {
+    return this.classroomService.findStudents(classroomId);
+  }
+
+  @Get(':classroomId/available-students')
+  findAvailableStudents(@Param('classroomId', ParseIntPipe) classroomId: number) {
+    return this.classroomService.findAvailableStudents(classroomId);
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.classroomService.findOne(+id);

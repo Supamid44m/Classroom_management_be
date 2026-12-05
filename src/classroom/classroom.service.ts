@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -7,14 +8,22 @@ import { CreateClassroomDto } from './dto/create-classroom.dto';
 import { UpdateClassroomDto } from './dto/update-classroom.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Classroom } from './entities/classroom.entity';
-import { FindOptionsOrder, FindOptionsWhere, Like, Repository } from 'typeorm';
+import {
+  DataSource,
+  FindOptionsOrder,
+  FindOptionsWhere,
+  Like,
+  Repository,
+} from 'typeorm';
 import { InjectMapper } from '@automapper/nestjs';
 import type { Mapper } from '@automapper/core';
+import { ResponseMasterDataDto } from '../master-data/dto/response-master-data.dto';
 import { ResponseClassroomDto } from './dto/response-classroom.dto';
 import { PaginatedResponseDto } from '../common/dto/pagination.dto';
 import { QueryClassroomDto } from './dto/query-classroom.dto';
 import checkExists from 'src/utils/sqlUtils';
 import { Student } from 'src/student/entities/student.entity';
+import { ResponseClassroomStudentDto } from './dto/response-classroom-student.dto';
 import { ClassroomStudent } from './entities/classroom-students.entity';
 
 @Injectable()
@@ -27,6 +36,7 @@ export class ClassroomService {
     @InjectRepository(ClassroomStudent)
     private classroomStudentRepository: Repository<ClassroomStudent>,
     @InjectMapper() private readonly mapper: Mapper,
+    private readonly dataSource: DataSource,
   ) {}
 
   async create(
@@ -96,6 +106,26 @@ export class ClassroomService {
     };
   }
 
+  async findStudents(
+    classroomId: number,
+  ): Promise<ResponseClassroomStudentDto> {
+    if (!(await this.classroomRepository.existsBy({ id: classroomId }))) {
+      throw new NotFoundException(`Classroom with id ${classroomId} not found`);
+    }
+    const rows = await this.classroomStudentRepository.find({
+      where: { classroomId },
+      relations: { student: { prefix: true } },
+      order: { student: { firstName: 'ASC', lastName: 'ASC' } },
+    });
+    return {
+      classroomId,
+      students: rows.map((r) => ({
+        id: r.student.id,
+        name: `${r.student.prefix?.name ?? ''}${r.student.firstName} ${r.student.lastName}`,
+      })),
+    };
+  }
+
   async findOne(id: number): Promise<ResponseClassroomDto> {
     const respone = await this.classroomRepository.findOne({
       where: { id },
@@ -136,8 +166,49 @@ export class ClassroomService {
       throw new NotFoundException(`Classroom with id ${id} not found`);
     }
 
-    // return this.classroomRepository.delete(id);
-    return this.classroomRepository.softDelete(id);
+    return this.dataSource.transaction(async (manager) => {
+      await manager.softDelete(ClassroomStudent, { classroomId: id });
+      return manager.softDelete(Classroom, id);
+    });
+  }
+
+  async findAvailableStudents(
+    classroomId: number,
+  ): Promise<ResponseMasterDataDto[]> {
+    const classroom = await this.classroomRepository.findOneBy({
+      id: classroomId,
+    });
+    if (!classroom) {
+      throw new NotFoundException(`Classroom with id ${classroomId} not found`);
+    }
+
+    // เฉพาะนักเรียนระดับชั้นเดียวกับห้อง และยังไม่มีห้องในปีการศึกษานั้น
+    const rows = await this.studentRepository
+      .createQueryBuilder('s')
+      .leftJoinAndSelect('s.prefix', 'p')
+      .where('s.gradeLevelId = :gradeLevelId', {
+        gradeLevelId: classroom.gradeLevelId,
+      })
+      .andWhere((qb) => {
+        const sub = qb
+          .subQuery()
+          .select('cs.studentId')
+          .from(ClassroomStudent, 'cs')
+          .where('cs.academicYear = :academicYear')
+          .getQuery();
+        return `s.id NOT IN ${sub}`;
+      })
+      .setParameter('academicYear', classroom.academicYear)
+      .orderBy('s.firstName', 'ASC')
+      .addOrderBy('s.lastName', 'ASC')
+      .getMany();
+
+    return rows.map((r) => ({
+      id: r.id,
+      prefixName: r.prefix?.name ?? '',
+      firstName: r.firstName,
+      lastName: r.lastName,
+    }));
   }
 
   async addStudentToClassroom(classroomId: number, studentId: number) {
@@ -147,19 +218,26 @@ export class ClassroomService {
     if (!classroom) {
       throw new NotFoundException(`Classroom with id ${classroomId} not found`);
     }
-    if (!(await checkExists(this.studentRepository, studentId))) {
+    const student = await this.studentRepository.findOneBy({ id: studentId });
+    if (!student) {
       throw new NotFoundException(`Student with id ${studentId} not found`);
+    }
+    if (student.gradeLevelId !== classroom.gradeLevelId) {
+      throw new BadRequestException(
+        `Student ${studentId} grade level does not match classroom ${classroomId}`,
+      );
     }
 
     const academicYear = classroom.academicYear;
-    const duplicated = await this.classroomStudentRepository.existsBy({
-      classroomId,
+    const existing = await this.classroomStudentRepository.findOneBy({
       studentId,
       academicYear,
     });
-    if (duplicated) {
+    if (existing) {
       throw new ConflictException(
-        `Student ${studentId} is already in classroom ${classroomId}`,
+        existing.classroomId === classroomId
+          ? `Student ${studentId} is already in classroom ${classroomId}`
+          : `Student ${studentId} is already in another classroom in academic year ${academicYear}`,
       );
     }
 

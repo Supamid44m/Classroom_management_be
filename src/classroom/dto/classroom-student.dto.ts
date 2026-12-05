@@ -1,3 +1,7 @@
+import { IsInt, IsPositive } from 'class-validator';
+
 export class ClassRoomStudentDto {
-    studentId: number;
+  @IsInt()
+  @IsPositive()
+  studentId: number;
 }

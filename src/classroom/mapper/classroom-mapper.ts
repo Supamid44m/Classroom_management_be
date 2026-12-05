@@ -28,7 +28,7 @@ export class ClassroomProfile extends AutomapperProfile {
             s.teacher
               ? {
                   id: s.teacher.id,
-                  name: `${s.teacher.prefix?.name ?? ''} ${s.teacher.firstName} ${s.teacher.lastName}`,
+                  name: `${s.teacher.prefix?.name ?? ''}${s.teacher.firstName} ${s.teacher.lastName}`,
                 }
               : null,
           ),

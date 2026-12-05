@@ -1,98 +1,111 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Classroom Management (Backend)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+REST API for managing classrooms and students. Built with NestJS 11, TypeORM and MySQL.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Requirements
 
-## Description
+- **Node.js 22** (pinned in [.nvmrc](.nvmrc))
+- npm (bundled with Node)
+- MySQL 8 (or use the bundled Docker Compose setup)
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
+### Set up Node with nvm
 
 ```bash
-$ npm install
+nvm install   # installs the version from .nvmrc
+nvm use
+node -v       # should print v22.x
 ```
 
-## Compile and run the project
+## Installation
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+git clone <repo-url>
+cd class_room_management_be
+npm ci --legacy-peer-deps   # the Dockerfile uses the same flag
 ```
 
-## Run tests
+## Environment
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+cp .env.example .env
 ```
 
-## Deployment
+| Variable | Description | Example |
+| --- | --- | --- |
+| `API_VERSION` | URI version prefix (routes are served under `/v{API_VERSION}`) | `1` |
+| `PORT` | HTTP port | `3000` |
+| `DB_HOST` | MySQL host | `localhost` |
+| `DB_PORT` | MySQL port | `3306` |
+| `DB_USERNAME` | MySQL user | `user` |
+| `DB_PASSWORD` | MySQL password | `password` |
+| `DB_NAME` | Database name | `classroom` |
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+> TypeORM runs with `synchronize: false`, so the database schema must already exist. The repo has no migrations; create the tables before starting the API.
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Running
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm run start:dev    # watch mode
+npm run start        # single run
+npm run build && npm run start:prod   # production (node dist/main)
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+The API listens on http://localhost:3000. CORS is enabled and request bodies are validated (`whitelist` + `transform`).
 
-## Resources
+## Docker Compose (API + MySQL)
 
-Check out a few resources that may come in handy when working with NestJS:
+```bash
+docker compose up --build
+```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+- API: http://localhost:3000 (`PORT` overrides the host port)
+- MySQL: host port `3307` (`DB_EXPOSE_PORT` overrides it); data is kept in the `mysql_data` volume
+- `DB_USERNAME`, `DB_PASSWORD` and `DB_NAME` are read from `.env`; `DB_ROOT_PASSWORD` defaults to `rootpassword`
 
-## Support
+## API Endpoints
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+Base path: `/v1` (from `API_VERSION`). Master-data routes are listed without a version in code, so they use the default version.
 
-## Stay in touch
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/classroom` | Create a classroom |
+| GET | `/classroom` | List classrooms (paginated, searchable) |
+| GET | `/classroom/:id` | Get a classroom |
+| PATCH | `/classroom/:id` | Update a classroom |
+| DELETE | `/classroom/:id` | Delete a classroom |
+| GET | `/classroom/:classroomId/student` | Students in a classroom |
+| GET | `/classroom/:classroomId/available-students` | Students that can still be added |
+| POST | `/classroom/:classroomId/add-student` | Add students to a classroom |
+| POST | `/classroom/:classroomId/remove-student` | Remove students from a classroom |
+| POST | `/student` | Create a student |
+| GET | `/student` | List students (paginated) |
+| GET | `/student/:id` | Get a student |
+| PATCH | `/student/:id` | Update a student |
+| DELETE | `/student/:id` | Delete a student |
+| GET | `/master-data/teachers` | Teacher options |
+| GET | `/master-data/students` | Student options |
+| GET | `/master-data/grade-levels` | Grade levels |
+| GET | `/master-data/genders` | Genders |
+| GET | `/master-data/prefixes` | Name prefixes |
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+## Testing and Linting
 
-## License
+```bash
+npm test           # unit tests
+npm run test:e2e   # e2e tests
+npm run test:cov   # coverage
+npm run lint
+```
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## Project Structure
+
+```
+src/
+├── classroom/    # classroom module (controller, service, DTOs, entities, mapper)
+├── student/      # student module
+├── master-data/  # lookup data endpoints
+├── entity/       # shared entities (grade level, gender, prefix)
+├── common/       # shared DTOs
+├── config/       # database config
+└── utils/        # helpers (academic year, SQL)
+```

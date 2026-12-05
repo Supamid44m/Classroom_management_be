@@ -78,7 +78,7 @@ export class ClassroomService {
 
     const [rows, total] = await this.classroomRepository.findAndCount({
       where,
-      relations: { teacher: true },
+      relations: { teacher: { prefix: true } },
       skip: (page - 1) * limit,
       take: limit,
       order: orderBy,
@@ -99,7 +99,7 @@ export class ClassroomService {
   async findOne(id: number): Promise<ResponseClassroomDto> {
     const respone = await this.classroomRepository.findOne({
       where: { id },
-      relations: { teacher: true },
+      relations: { teacher: { prefix: true } },
     });
 
     if (!respone) {
@@ -125,7 +125,7 @@ export class ClassroomService {
 
     const updated = await this.classroomRepository.findOne({
       where: { id },
-      relations: { teacher: true },
+      relations: { teacher: { prefix: true } },
     });
 
     return this.mapper.map(updated!, Classroom, ResponseClassroomDto);

@@ -1,5 +1,10 @@
 import { AutoMap } from '@automapper/classes';
 
+export class HomeroomTeacherDto {
+  id: number;
+  name: string;
+}
+
 export class ResponseClassroomDto {
 
   @AutoMap()
@@ -15,5 +20,7 @@ export class ResponseClassroomDto {
   academicYear: string;
 
   @AutoMap()
-  homeroomTeacher: string;
+  gradeLevelId: number;
+
+  homeroomTeacher: HomeroomTeacherDto | null;
 }

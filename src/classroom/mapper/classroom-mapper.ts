@@ -25,7 +25,12 @@ export class ClassroomProfile extends AutomapperProfile {
         forMember(
           (d) => d.homeroomTeacher,
           mapFrom((s) =>
-            s.teacher ? `${s.teacher.firstName} ${s.teacher.lastName}` : '',
+            s.teacher
+              ? {
+                  id: s.teacher.id,
+                  name: `${s.teacher.prefix?.name ?? ''} ${s.teacher.firstName} ${s.teacher.lastName}`,
+                }
+              : null,
           ),
         ),
       );

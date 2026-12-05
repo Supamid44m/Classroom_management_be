@@ -3,7 +3,7 @@ import type { Mapper } from '@automapper/core';
 import { AutomapperProfile, InjectMapper } from '@automapper/nestjs';
 import { Injectable } from '@nestjs/common';
 import { Student } from '../entities/student.entity';
-import { ResponseStudentDto } from '../dto/response-student';
+import { ResponseStudentDto } from '../dto/response-student.dto';
 import { CreateStudentDto } from '../dto/create-student.dto';
 
 @Injectable()

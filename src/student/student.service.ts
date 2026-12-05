@@ -13,7 +13,7 @@ import { academicYearNumber } from '../utils/academicYear';
 import { FindOptionsOrder, FindOptionsWhere, Like, Repository } from 'typeorm';
 import checkExists from '../utils/sqlUtils';
 import { QueryStudentDto } from './dto/query-student.dto';
-import { ResponseStudentDto } from './dto/response-student';
+import { ResponseStudentDto } from './dto/response-student.dto';
 import { PaginatedResponseDto } from '../common/dto/pagination.dto';
 import { InjectMapper } from '@automapper/nestjs';
 import type { Mapper } from '@automapper/core';

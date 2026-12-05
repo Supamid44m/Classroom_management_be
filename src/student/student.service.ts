@@ -7,7 +7,10 @@ import { CreateStudentDto } from './dto/create-student.dto';
 import { UpdateStudentDto } from './dto/update-student.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Student } from './entities/student.entity';
-import { FindOptionsWhere, Like, Repository } from 'typeorm';
+import { Classroom } from '../classroom/entities/classroom.entity';
+import { ClassroomStudent } from '../classroom/entities/classroom-students.entity';
+import { academicYearNumber } from '../utils/academicYear';
+import { FindOptionsOrder, FindOptionsWhere, Like, Repository } from 'typeorm';
 import checkExists from '../utils/sqlUtils';
 import { QueryStudentDto } from './dto/query-student.dto';
 import { ResponseStudentDto } from './dto/response-student';
@@ -19,9 +22,14 @@ import type { Mapper } from '@automapper/core';
 export class StudentService {
   constructor(
     @InjectRepository(Student) private studentRepository: Repository<Student>,
+    @InjectRepository(Classroom)
+    private classroomRepository: Repository<Classroom>,
+    @InjectRepository(ClassroomStudent)
+    private classroomStudentRepository: Repository<ClassroomStudent>,
     @InjectMapper() private readonly mapper: Mapper,
   ) {}
 
+ 
   async create(
     createStudentDto: CreateStudentDto,
   ): Promise<ResponseStudentDto> {
@@ -46,10 +54,13 @@ export class StudentService {
     page,
     limit,
     studentCode,
+    name,
     firstName,
     lastName,
     genderId,
     gradeLevelId,
+    sortBy,
+    order,
   }: QueryStudentDto): Promise<PaginatedResponseDto<ResponseStudentDto>> {
     const where: FindOptionsWhere<Student> = {};
     if (studentCode) where.studentCode = Like(`%${studentCode}%`);
@@ -58,12 +69,31 @@ export class StudentService {
     if (genderId !== undefined) where.genderId = genderId;
     if (gradeLevelId !== undefined) where.gradeLevelId = gradeLevelId;
 
+    const whereClause: FindOptionsWhere<Student> | FindOptionsWhere<Student>[] =
+      name
+        ? [
+            { ...where, firstName: Like(`%${name}%`) },
+            { ...where, lastName: Like(`%${name}%`) },
+          ]
+        : where;
+
+    const direction = order === 'desc' ? 'DESC' : 'ASC';
+    const orderBy: FindOptionsOrder<Student> = !sortBy
+      ? { createdAt: 'DESC' }
+      : sortBy === 'name'
+        ? { firstName: direction, lastName: direction }
+        : sortBy === 'gender'
+          ? { gender: { name: direction } }
+          : sortBy === 'gradeLevel'
+            ? { gradeLevel: { sortOrder: direction } }
+            : { [sortBy]: direction };
+
     const [rows, total] = await this.studentRepository.findAndCount({
-      where,
+      where: whereClause,
       relations: { prefix: true, gender: true, gradeLevel: true },
       skip: (page - 1) * limit,
       take: limit,
-      order: { createdAt: 'DESC' },
+      order: orderBy,
     });
 
     return {
@@ -99,9 +129,52 @@ export class StudentService {
       throw new NotFoundException(`Student with id ${id} not found`);
     }
 
+    if (updateStudentDto.gradeLevelId !== undefined) {
+      const current = await this.studentRepository.findOneBy({ id });
+      if (current && current.gradeLevelId !== updateStudentDto.gradeLevelId) {
+        await this.assertGradeLevelChangeAllowed(
+          id,
+          updateStudentDto.gradeLevelId,
+        );
+      }
+    }
+
     await this.studentRepository.update(id, updateStudentDto);
     return this.findOne(id);
   }
+
+
+   /**
+   * เปลี่ยนระดับชั้นไม่ได้ ถ้านักเรียนอยู่ในห้องของปีปัจจุบัน (ปีล่าสุดที่มีห้อง)
+   * ที่ระดับชั้นไม่ตรงกับระดับชั้นใหม่ — ห้องปีเก่าเป็นประวัติ จึงไม่นับ
+   */
+  private async assertGradeLevelChangeAllowed(
+    studentId: number,
+    newGradeLevelId: number,
+  ) {
+    const years = await this.classroomRepository
+      .createQueryBuilder('c')
+      .select('DISTINCT c.academicYear', 'year')
+      .getRawMany<{ year: string }>();
+    if (years.length === 0) return;
+    const latest = Math.max(...years.map((y) => academicYearNumber(y.year)));
+
+    const enrollments = await this.classroomStudentRepository.find({
+      where: { studentId },
+      relations: { classroom: true },
+    });
+    const blocking = enrollments.find(
+      (e) =>
+        academicYearNumber(e.academicYear) === latest &&
+        e.classroom.gradeLevelId !== newGradeLevelId,
+    );
+    if (blocking) {
+      throw new ConflictException(
+        `Student is in classroom ${blocking.classroom.roomName} (academic year ${blocking.academicYear}); remove the student from the classroom before changing grade level`,
+      );
+    }
+  }
+
 
   async remove(id: number) {
     if (!(await checkExists(this.studentRepository, id))) {

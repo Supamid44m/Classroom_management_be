@@ -19,4 +19,14 @@ export class MasterDataController {
   findAllGradeLevels() {
     return this.masterDataService.findAllGradeLevels();
   }
+
+  @Get('genders')
+  findAllGenders() {
+    return this.masterDataService.findAllGenders();
+  }
+
+  @Get('prefixes')
+  findAllPrefixes() {
+    return this.masterDataService.findAllPrefixes();
+  }
 }

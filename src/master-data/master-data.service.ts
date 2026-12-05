@@ -4,7 +4,14 @@ import { Repository } from 'typeorm';
 import { Teacher } from '../classroom/entities/teacher.entity';
 import { Student } from '../student/entities/student.entity';
 import { GradeLevel } from '../entity/grade-level.entity';
-import { ResponseGradeLevelDto, ResponseMasterDataDto } from './dto/response-master-data.dto';
+import { MasterGender } from '../entity/master-gender.entity';
+import { MasterPrefix } from '../entity/master-prefix.entity';
+import {
+  ResponseGenderDto,
+  ResponseGradeLevelDto,
+  ResponseMasterDataDto,
+  ResponsePrefixDto,
+} from './dto/response-master-data.dto';
 
 @Injectable()
 export class MasterDataService {
@@ -13,6 +20,10 @@ export class MasterDataService {
     @InjectRepository(Student) private studentRepository: Repository<Student>,
     @InjectRepository(GradeLevel)
     private gradeLevelRepository: Repository<GradeLevel>,
+    @InjectRepository(MasterGender)
+    private genderRepository: Repository<MasterGender>,
+    @InjectRepository(MasterPrefix)
+    private prefixRepository: Repository<MasterPrefix>,
   ) {}
 
   async findAllTeachers(): Promise<ResponseMasterDataDto[]> {
@@ -41,6 +52,22 @@ export class MasterDataService {
       name: r.name,
       fullName: r.fullName,
     }));
+  }
+
+  async findAllGenders(): Promise<ResponseGenderDto[]> {
+    const rows = await this.genderRepository.find({
+      where: { isActive: 1 },
+      order: { sortOrder: 'ASC' },
+    });
+    return rows.map((r) => ({ id: r.id, name: r.name }));
+  }
+
+  async findAllPrefixes(): Promise<ResponsePrefixDto[]> {
+    const rows = await this.prefixRepository.find({
+      where: { isActive: 1 },
+      order: { sortOrder: 'ASC' },
+    });
+    return rows.map((r) => ({ id: r.id, name: r.name, genderId: r.genderId }));
   }
 
   private toDto(r: Teacher | Student): ResponseMasterDataDto {

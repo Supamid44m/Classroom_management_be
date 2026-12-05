@@ -1,5 +1,6 @@
 import { AutoMap } from '@automapper/classes';
 import { Transform } from 'class-transformer';
+import { normalizeAcademicYear } from '../../utils/academicYear';
 import { IsNotEmpty, IsNumber, IsString } from 'class-validator';
 
 export class CreateClassroomDto {
@@ -12,7 +13,7 @@ export class CreateClassroomDto {
   @AutoMap()
   roomName: string;
 
-  @Transform(({ value }) => (typeof value === 'number' ? String(value) : value))
+  @Transform(({ value }) => normalizeAcademicYear(value))
   @IsString()
   @IsNotEmpty()
   @AutoMap()

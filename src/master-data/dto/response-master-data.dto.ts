@@ -11,3 +11,14 @@ export class ResponseGradeLevelDto {
   name: string;
   fullName: string;
 }
+
+export class ResponseGenderDto {
+  id: number;
+  name: string;
+}
+
+export class ResponsePrefixDto {
+  id: number;
+  name: string;
+  genderId: number;
+}

@@ -42,24 +42,19 @@ export class ClassroomService {
   async create(
     createClassroomDto: CreateClassroomDto,
   ): Promise<ResponseClassroomDto> {
-    try {
-      if (
-        await this.classroomRepository.existsBy({
-          roomNo: createClassroomDto.roomNo,
-          academicYear: createClassroomDto.academicYear,
-        })
-      ) {
-        throw new ConflictException(
-          `Room ${createClassroomDto.roomNo} in academic year ${createClassroomDto.academicYear} already exists`,
-        );
-      }
-      const classroom =
-        await this.classroomRepository.create(createClassroomDto);
-      const saved = await this.classroomRepository.save(classroom);
-      return this.findOne(saved.id);
-    } catch (error) {
-      throw error;
+    if (
+      await this.classroomRepository.existsBy({
+        roomNo: createClassroomDto.roomNo,
+        academicYear: createClassroomDto.academicYear,
+      })
+    ) {
+      throw new ConflictException(
+        `Room ${createClassroomDto.roomNo} in academic year ${createClassroomDto.academicYear} already exists`,
+      );
     }
+    const classroom = this.classroomRepository.create(createClassroomDto);
+    const saved = await this.classroomRepository.save(classroom);
+    return this.findOne(saved.id);
   }
 
   async findAll({
@@ -109,7 +104,7 @@ export class ClassroomService {
   async findStudents(
     classroomId: number,
   ): Promise<ResponseClassroomStudentDto> {
-    if (!(await this.classroomRepository.existsBy({ id: classroomId }))) {
+    if (!(await checkExists(this.classroomRepository, classroomId))) {
       throw new NotFoundException(`Classroom with id ${classroomId} not found`);
     }
     const rows = await this.classroomStudentRepository.find({
